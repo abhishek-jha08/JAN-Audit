@@ -56,11 +56,6 @@ if os.path.exists(frontend_dir):
     app.mount("/portal", StaticFiles(directory=frontend_dir, html=True), name="portal")
 
 
-@app.get("/", tags=["health"])
-def root():
-    return {"status": "ok", "app": "JAN Audit API", "version": "1.0.0"}
-
-
 @app.get("/health", tags=["health"])
 def health():
     return {"status": "ok"}
