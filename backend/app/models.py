@@ -16,6 +16,7 @@ class UserRole(str, enum.Enum):
     Administrator = "Administrator"
     Auditor = "Auditor"
     Official = "Official"
+    Citizen = "Citizen"
 
 
 class ProjectStatus(str, enum.Enum):

@@ -38,6 +38,14 @@ DEMO_USERS = [
         "title": "Block Development Officer",
         "department": "Block Administration",
     },
+    {
+        "id": "usr-citizen",
+        "name": "Aarav Singh",
+        "email": "citizen@janaudit.in",
+        "role": UserRole.Citizen,
+        "title": "Public Viewer",
+        "department": "General Public",
+    },
 ]
 
 SAMPLE_PROJECTS = [
