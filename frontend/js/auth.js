@@ -92,7 +92,12 @@
     canManageFindings(user) { return user && (user.role === "Administrator" || user.role === "Auditor"); },
 
     /* ── Demo role-switcher still works (hits the API for a fresh token) ─── */
+    /* ── Demo role-switcher (blocked for Citizen users) ─── */
     async switchUser(email) {
+      const current = this.currentUser();
+      if (current && current.role === "Citizen") {
+        throw new Error("Citizen accounts cannot switch roles.");
+      }
       return this.login(email, "Admin@123", true);
     },
   };

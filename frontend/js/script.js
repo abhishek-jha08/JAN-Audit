@@ -77,6 +77,7 @@
           <form id="login-form" novalidate><label for="email">Email address</label><div class="input-icon-wrap"><span>${icon("mail", 17)}</span><input id="email" name="email" type="email" autocomplete="username" placeholder="you@janaudit.in" required value="admin@janaudit.in"></div>
             <label for="password">Password</label><div class="input-icon-wrap"><span>${icon("lock-keyhole", 17)}</span><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button type="button" class="password-toggle" aria-label="Show password" id="password-toggle">${icon("eye", 17)}</button></div>
             <div class="form-error" id="login-error" role="alert"></div><div class="login-options"><label class="check-label"><input type="checkbox" name="remember" checked> Remember me</label><span>Secure demo access</span></div><button class="button button-primary login-submit" type="submit" id="login-btn">Sign in <span>${icon("arrow-right", 17)}</span></button>
+            <button class="button button-outline login-submit" type="button" id="citizen-login-btn" style="margin-top: 10px;">Continue as Citizen (View Only) <span>${icon("eye", 17)}</span></button>
           </form>
           <div class="demo-credential"><div class="demo-credential-title">${icon("flask-conical", 15)} DEMO CREDENTIALS</div><div><span>Email</span><strong>admin@janaudit.in</strong></div><div><span>Password</span><strong>Admin@123</strong></div></div><p class="login-disclaimer">Demo authentication only. This environment does not use real accounts or store sensitive credentials.</p>
         </div></div>
@@ -103,6 +104,22 @@
         btn.disabled = false;
         btn.classList.remove("loading");
         btn.innerHTML = "Sign in <span>" + icon("arrow-right", 17) + "</span>";
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+    document.getElementById("citizen-login-btn").addEventListener("click", async () => {
+      const btn = document.getElementById("citizen-login-btn");
+      const error = document.getElementById("login-error");
+      error.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "Entering as Citizen…";
+      try {
+        await A.login("citizen@janaudit.in", "Admin@123", true);
+        location.replace("dashboard.html");
+      } catch (err) {
+        error.textContent = err.message;
+        btn.disabled = false;
+        btn.innerHTML = "Continue as Citizen (View Only) <span>" + icon("eye", 17) + "</span>";
         if (window.lucide) lucide.createIcons();
       }
     });
@@ -146,6 +163,7 @@
   });
 
   /* ── Profile page markup ─────────────────────────────────────────────────── */
+  /* ── Profile page markup ─────────────────────────────────────────────────── */
   function profileMarkup() {
     const active = A.currentUser() || {
       name: "Ananya Sharma",
@@ -155,24 +173,38 @@
       department: "Rural Development Department"
     };
 
+    const isCitizen = active.role === "Citizen";
+
     const demoRoles = [
-      { email: "admin@janaudit.in",   name: "Ananya Sharma",  role: "Administrator", title: "District Programme Administrator",  department: "Rural Development Department" },
-      { email: "auditor@janaudit.in", name: "Ravi Kumar",     role: "Auditor",       title: "Social Audit Officer",               department: "Social Audit Unit" },
-      { email: "official@janaudit.in",name: "Meera Devi",     role: "Official",      title: "Block Development Officer",           department: "Block Administration" },
+      { email: "admin@janaudit.in",    name: "Ananya Sharma", role: "Administrator", title: "District Programme Administrator", department: "Rural Development Department" },
+      { email: "auditor@janaudit.in",  name: "Ravi Kumar",    role: "Auditor",       title: "Social Audit Officer",             department: "Social Audit Unit" },
+      { email: "official@janaudit.in", name: "Meera Devi",    role: "Official",      title: "Block Development Officer",        department: "Block Administration" },
+      { email: "citizen@janaudit.in",  name: "Aarav Singh",   role: "Citizen",       title: "Public Viewer",                    department: "General Public" },
     ];
+
+    const rolePanelMarkup = isCitizen
+      ? `<section class="panel role-panel">
+          <div class="panel-heading"><div><h2>Public Viewer Access</h2><p>Read-only citizen account.</p></div>${icon("eye", 19)}</div>
+          <div class="role-permissions">
+            <h3>Your permissions</h3>
+            <div><span>${icon("eye", 15)} Citizen (Read-Only)</span><p>You can view public works projects, audit findings, and reports. Editing and role switching are disabled for public accounts.</p></div>
+          </div>
+        </section>`
+      : `<section class="panel role-panel"><div class="panel-heading"><div><h2>Explore demo roles</h2><p>Switch account to preview role-aware access.</p></div>${icon("users-round", 19)}</div>
+          <div class="role-list">${demoRoles.map((entry) => `<article class="role-option ${active.email === entry.email ? "role-active" : ""}"><div class="role-avatar">${esc(getInitials(entry.name))}</div><div class="role-option-copy"><strong>${esc(entry.name)}</strong><span>${esc(entry.title)}</span><small>${esc(entry.email)}</small></div>${badge(entry.role)}${active.email === entry.email ? `<span class="current-role">${icon("check", 14)} Current</span>` : `<button class="button button-outline button-small" data-switch-email="${esc(entry.email)}">Switch role</button>`}</article>`).join("")}</div>
+          <div class="role-permissions"><h3>Demo permissions</h3><div><span>${icon("folder-kanban", 15)} Administrator</span><p>Manage projects and audit findings; view reports.</p></div><div><span>${icon("clipboard-check", 15)} Auditor</span><p>Review projects and create audit findings; view reports.</p></div><div><span>${icon("eye", 15)} Official</span><p>Read-only access to projects, findings and reports.</p></div><div><span>${icon("users-round", 15)} Citizen</span><p>Public read-only access; cannot edit data or switch roles.</p></div></div>
+        </section>`;
+
     return `
       <div class="profile-layout">
         <section class="panel profile-card"><div class="profile-banner"></div><div class="profile-body">
           <div class="profile-avatar">${esc(getInitials(active.name))}</div><div class="profile-name-row"><div><h2>${esc(active.name)}</h2><p>${esc(active.title || "")}</p></div>${badge(active.role)}</div>
-          <div class="profile-details"><div><span>EMAIL ADDRESS</span><strong>${esc(active.email)}</strong></div><div><span>DEPARTMENT</span><strong>${esc(active.department || "")}</strong></div><div><span>ACCOUNT TYPE</span><strong>Demonstration account</strong></div><div><span>ACCESS STATUS</span><strong><i class="status-dot"></i> Active</strong></div></div>
-          <div class="profile-note">${icon("info", 17)}<span>Roles in this demonstration illustrate frontend visibility only. Enforce all permissions in the backend before production use.</span></div>
+          <div class="profile-details"><div><span>EMAIL ADDRESS</span><strong>${esc(active.email)}</strong></div><div><span>DEPARTMENT</span><strong>${esc(active.department || "")}</strong></div><div><span>ACCOUNT TYPE</span><strong>${isCitizen ? "Public Viewer Account" : "Demonstration account"}</strong></div><div><span>ACCESS STATUS</span><strong><i class="status-dot"></i> Active</strong></div></div>
+          <div class="profile-note">${icon("info", 17)}<span>${isCitizen ? "You are signed in as a public Citizen viewer with read-only access." : "Roles in this demonstration illustrate frontend visibility only. Enforce all permissions in the backend before production use."}</span></div>
         </div></section>
-        <section class="panel role-panel"><div class="panel-heading"><div><h2>Explore demo roles</h2><p>Switch account to preview role-aware access.</p></div>${icon("users-round", 19)}</div>
-          <div class="role-list">${demoRoles.map((entry) => `<article class="role-option ${active.email === entry.email ? "role-active" : ""}"><div class="role-avatar">${esc(getInitials(entry.name))}</div><div class="role-option-copy"><strong>${esc(entry.name)}</strong><span>${esc(entry.title)}</span><small>${esc(entry.email)}</small></div>${badge(entry.role)}${active.email === entry.email ? `<span class="current-role">${icon("check", 14)} Current</span>` : `<button class="button button-outline button-small" data-switch-email="${esc(entry.email)}">Switch role</button>`}</article>`).join("")}</div>
-          <div class="role-permissions"><h3>Demo permissions</h3><div><span>${icon("folder-kanban", 15)} Administrator</span><p>Manage projects and audit findings; view reports.</p></div><div><span>${icon("clipboard-check", 15)} Auditor</span><p>Review projects and create audit findings; view reports.</p></div><div><span>${icon("eye", 15)} Official</span><p>Read-only access to projects, findings and reports.</p></div></div>
-        </section>
+        ${rolePanelMarkup}
       </div>
-      <section class="panel account-actions"><div><h3>Session &amp; demo data</h3><p>Sign out of this demo session.</p></div><div><button class="button button-danger-outline" data-logout>${icon("log-out", 16)} Sign out</button></div></section>`;
+      <section class="panel account-actions"><div><h3>Session &amp; demo data</h3><p>Sign out of this session.</p></div><div><button class="button button-danger-outline" data-logout>${icon("log-out", 16)} Sign out</button></div></section>`;
   }
 
   document.getElementById("app").addEventListener("click", async (event) => {
